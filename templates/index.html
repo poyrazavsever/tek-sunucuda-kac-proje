@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ortak sayaç · {{ label }}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1820;color:#f5f5ed;font-family:system-ui,sans-serif}
+main{max-width:540px;margin:auto;padding:clamp(18px,6vw,36px);min-height:95svh;display:flex;flex-direction:column;justify-content:center}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:20px;letter-spacing:-.6px}
+header span{border:1px solid #425461;border-radius:30px;padding:7px 14px;font-size:14px}
+output{font-size:clamp(55px,30vw,158px);line-height:1.1;font-weight:750;letter-spacing:-.065em;text-align:center;display:block;overflow-wrap:anywhere;margin:10vh 0 7vh;font-variant-numeric:tabular-nums}
+button{background:#bbf675;color:#112019;border:0;border-radius:22px;padding:24px;font:bold 26px system-ui;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.65}
+footer{font-size:14px;color:#aec1ce;margin:22px 0;min-height:42px}
+#state:before{content:'●';margin-right:8px;color:#bbf675}
+.failed #state:before{color:#ff926e}
+time{white-space:nowrap}
+</style>
+<main>
+<header><h1>Ortak sayaç</h1><span>{{ label }}</span></header>
+<output id="number" aria-live="polite">–</output>
+<button disabled>+1 Artır</button>
+<footer><span id="state" role="status">Bağlanıyor…</span><time></time></footer>
+</main>
+<script>
+const number = document.querySelector('output');
+const button = document.querySelector('button');
+const state = document.querySelector('#state');
+let needsRead = true;
+async function update() {
+  button.disabled = true;
+  state.textContent = 'Yanıt bekleniyor…';
+  try {
+    const response = await fetch('api/count', {
+      method: needsRead ? 'GET' : 'POST',
+      signal: AbortSignal.timeout(3500)
+    });
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    number.textContent = data.value;
+    number.style.fontSize = data.value >= 1000 ? 'min(16vw,88px)' : '';
+    document.querySelector('time').textContent = data.time;
+    state.textContent = 'Son sunucu yanıtı';
+    document.body.classList.remove('failed');
+    needsRead = false;
+  } catch {
+    needsRead = true;
+    document.body.classList.add('failed');
+    state.textContent = 'Sunucudan yanıt alınamadı';
+  } finally {
+    button.textContent = needsRead ? 'Tekrar bağlan' : '+1 Artır';
+    button.disabled = false;
+  }
+}
+button.addEventListener('click', update);
+update();
+</script>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tek sunucuda kaç proje?</title>
+<style>
+body{background:#101b25;color:#f7f4ed;font:18px system-ui;margin:7vh auto;width:min(92%,1050px)}
+h1{font-size:clamp(32px,5vw,62px);letter-spacing:-.05em;margin:16px 0 24px}
+strong{color:#bef479}nav,section{display:flex;gap:10px;flex-wrap:wrap}
+button,a{background:#203443;color:inherit;padding:14px 18px;border:1px solid #395061;border-radius:14px;text-decoration:none;font:inherit;cursor:pointer}
+button.active,a:hover{background:#bef479;color:#101b25}
+section{margin-top:24px}a{min-width:145px;padding:26px 18px}
+p{color:#bfced8}output{font-variant-numeric:tabular-nums}
+</style>
+<strong>POYRAZ AVSEVER / SUNUCU DENEYİ</strong>
+<h1 id="title">Projeler yükleniyor…</h1>
+<output></output>
+<p>Çalışacak proje sayısını seç. + işareti beş projeye eklenen sayaçları gösterir.</p>
+<nav>{% for n in stages %}<button data-n="{{n}}">{{'Durdur' if n==0 else n if n<=5 else '+' ~ (n-5)}}</button>{% endfor %}</nav>
+<section>{% for name in names %}<a hidden target="_blank" href="/p/{{loop.index}}/">{{name}} ↗</a>{% endfor %}</section>
+<p id="info"></p>
+<script>
+const buttons = document.querySelectorAll('button');
+const info = document.querySelector('#info');
+async function refresh() {
+  try {
+    const data = await (await fetch('/status')).json();
+    const n = Object.keys(data.running).length;
+    document.querySelector('#title').textContent = n > 5 ? '5 proje + '+(n-5)+' ek sayaç' : n+' proje çalışıyor';
+    document.querySelector('output').textContent = 'CPU %'+data.cpu+'　 RAM %'+data.ram+'　 Disk %'+data.disk;
+    document.querySelectorAll('a').forEach((a,i)=>a.hidden=!data.running[i+1]);
+    buttons.forEach(b=>b.classList.toggle('active',Number(b.dataset.n)===n));
+  } catch { info.textContent='Panel bağlantısını kontrol et.'; }
+}
+buttons.forEach(b=>b.onclick=async()=>{
+  buttons.forEach(item=>item.disabled=true);
+  info.textContent='Uygulanıyor…';
+  try {
+    const result=await (await fetch('/stage/'+b.dataset.n,{method:'POST',headers:{'X-Demo':'1'}})).json();
+    info.textContent=result.error || '';
+    await refresh();
+  } catch { info.textContent='Sunucuya ulaşılamadı.'; }
+  finally { buttons.forEach(item=>item.disabled=false); }
+});
+refresh();
+setInterval(refresh,2000);
+</script>
+</html>

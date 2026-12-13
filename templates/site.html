@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ {1:'Portföy',3:'Notlar',4:'Galeri',5:'Görsel küçültücü'}[project] }}</title>
+<style>
+body{margin:8vh auto;width:min(90%,800px);background:#101b25;color:#f5f1df;font:20px system-ui}
+h1{font-size:clamp(34px,6vw,68px);letter-spacing:-.05em;margin:20px 0}
+b{color:#bef479}img{max-width:100%;border-radius:20px;display:block;margin-top:24px}
+button,input{border:0;border-radius:12px;padding:16px;font:inherit;margin:4px}
+button{background:#bef479;cursor:pointer}input{width:min(90%,460px)}li{overflow-wrap:anywhere;padding:10px}
+</style>
+{% if project == 1 %}
+<b>POYRAZ AVSEVER</b><h1>Merhaba, ben Poyraz.</h1>
+<p>Yazılım geliştiriyorum. Linux ve web üzerine videolar çekiyorum.</p>
+<h2>Projelerim</h2><p>Commit Kingdom · Ortak sayaç</p>
+<img src="image" alt="Fırlatma rampası">
+{% elif project == 3 %}
+<b>SQLite</b><h1>Çekim notlarım</h1>
+<form><input name="body" maxlength="250" required placeholder="Bir not ekle"><button>Kaydet</button></form>
+<ul></ul>
+<script>
+async function refresh(options) {
+  const response = await fetch('notes',options);
+  if (!response.ok) return alert('Not okunamadı veya kaydedilemedi.');
+  const {notes} = await response.json();
+  document.querySelector('ul').replaceChildren(...notes.map(note => {
+    const row = document.createElement('li');
+    row.textContent = note;
+    return row;
+  }));
+}
+document.querySelector('form').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  await refresh({method:'POST',body:new FormData(form)});
+  form.reset();
+};
+refresh();
+</script>
+{% elif project == 4 %}
+<b>GALERİ · 640 × 427</b><h1>Fırlatma rampası</h1>
+<img src="image" alt="Fırlatma rampası">
+{% else %}
+<b>GÖRSEL ATÖLYESİ</b><h1>640 → 300 piksel</h1>
+<button onclick="document.querySelector('img').src='image?t='+Date.now()">Fotoğrafı küçült</button>
+<img alt="" onload="document.querySelector('p').textContent=this.naturalWidth+' × '+this.naturalHeight+' piksel'"><p></p>
+{% endif %}
+</html>
